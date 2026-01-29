@@ -1,0 +1,40 @@
+def readVisUVSpect(file,Id):
+  data = []
+  with open(file, 'r') as fp:
+    while 1:
+      line = fp.readline()
+      if Id in line:
+        line = fp.readline()
+        print(line)
+        line = fp.readline()
+        while line:
+          line = fp.readline()
+          if 'TDDFPT' in line:
+            line = line.split('|')[1]
+            data.append(line)
+          else:
+            break
+      if not line:
+        break
+  data = np.loadtxt(data)
+  idx = np.argsort(data[:,5])
+  Edata = data[idx,5]
+  return data, Edata, idx
+
+def GaussianExtend_nm(lambda_transitions, osc, fwhm_eV, lambda_grid):
+    """
+    高斯展宽（能量域），最终返回 nm 光谱。
+    lambda_transitions: 跃迁波长数组 (nm)
+    osc: 振子强度
+    fwhm_eV: 半高宽 (eV)
+    lambda_grid: 最终插值网格 (nm)
+    """
+    # 转换到 eV
+    E_transitions = 1240.0 / lambda_transitions
+    E_grid = 1240.0 / lambda_grid
+    sigma = fwhm_eV / (2*np.sqrt(2*np.log(2)))  # FWHM→σ
+    diff = E_grid[:, None] - E_transitions[None, :]
+    gauss = np.exp(-0.5 * (diff / sigma)**2) / (sigma * np.sqrt(2*np.pi))
+    spectrum = gauss @ osc  # shape=(len(lambda_grid),)
+    return spectrum
+

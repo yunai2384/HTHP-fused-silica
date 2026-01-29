@@ -1,0 +1,4 @@
+from lmp_io import lmpdata
+f = lmpdata('data.extxyz')
+f.wraptocell()
+f.save('data_wrap.extxyz')

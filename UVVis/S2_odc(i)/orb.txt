@@ -1,0 +1,16 @@
+200
+3
+h-2
+9
+0,0,0
+14.3004347822,14.3004347822,14.3004347822 A
+0.4
+1
+
+#for i in range(len(E)): #
+#  plt.plot([0,1],[E[i],E[i]],c='k')
+
+#plt.yticks([])
+#plt.savefig('Eband.tiff',dpi=300)
+#plt.show()
+

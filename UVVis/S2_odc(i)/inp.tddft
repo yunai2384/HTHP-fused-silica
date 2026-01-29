@@ -1,0 +1,104 @@
+@SET lib          /home/yunai/E/SW/abinito/cp2k/data/
+@SET lib         /public1/soft/cp2k/9.1-oneAPI.2022.1-plumed/data/
+@SET COORDNAME    data.extxyz
+
+&GLOBAL
+  PROJECT sio
+  PRINT_LEVEL LOW
+  RUN_TYPE ENERGY
+&END GLOBAL
+
+&FORCE_EVAL
+  METHOD Quickstep
+  &SUBSYS
+    &CELL
+      A   14.3004347822     0.00000000     0.00000000
+      B     0.00000000   14.3004347822     0.00000000
+      C     0.00000000     0.00000000    14.3004347822
+      PERIODIC XYZ
+    &END CELL
+    &TOPOLOGY
+      COORD_FILE_NAME ${COORDNAME}
+      COORDINATE XYZ
+    &END TOPOLOGY
+    &KIND Si
+      ELEMENT Si
+      BASIS_SET TZVP-GTH-q4
+      POTENTIAL GTH-PBE
+    &END KIND
+    &KIND O
+      ELEMENT O
+      BASIS_SET TZVP-GTH-q6
+      POTENTIAL GTH-PBE
+    &END KIND
+  &END SUBSYS
+
+  &DFT
+    BASIS_SET_FILE_NAME  ${lib}GTH_BASIS_SETS
+    POTENTIAL_FILE_NAME  ${lib}POTENTIAL
+#   WFN_RESTART_FILE_NAME inp-RESTART.wfn
+    CHARGE    0 #Net charge
+    MULTIPLICITY    1 #Spin multiplicity
+    &QS
+      EPS_DEFAULT 1.0E-12 #Set all EPS_xxx to values such that the energy will be correct up to this value
+    &END QS
+    &POISSON
+      PERIODIC XYZ #Direction(s) of PBC for calculating electrostatics
+      PSOLVER PERIODIC #The way to solve Poisson equation
+    &END POISSON
+    &XC
+      &XC_FUNCTIONAL
+       &GGA_C_AM05
+       &END GGA_C_AM05
+       &GGA_X_AM05
+       &END GGA_X_AM05
+      &END XC_FUNCTIONAL
+    &END XC
+    &MGRID
+      CUTOFF  550
+      REL_CUTOFF  60
+    &END MGRID
+    &SCF
+      MAX_SCF 128
+      EPS_SCF 1.0E-06 #Convergence threshold of density matrix of inner SCF
+#     SCF_GUESS RESTART #Use wavefunction from WFN_RESTART_FILE_NAME file as initial guess
+#     IGNORE_CONVERGENCE_FAILURE #Continue calculation even if SCF not converged, works for version >= 2024.1
+      &DIAGONALIZATION
+        ALGORITHM STANDARD #Algorithm for diagonalization
+      &END DIAGONALIZATION
+      &MIXING #How to mix old and new density matrices
+        METHOD BROYDEN_MIXING #PULAY_MIXING is also a good alternative
+        ALPHA 0.09 #Default. Mixing 40% of new density matrix with the old one
+        NBROYDEN 8 #Default is 4. Number of previous steps stored for the actual mixing scheme
+      &END MIXING
+      ADDED_MOS  -1 #Number of virtual MOs to solve
+      &PRINT
+        &RESTART #Note: Use "&RESTART OFF" can prevent generating .wfn file
+          BACKUP_COPIES 0 #Maximum number of backup copies of wfn file. 0 means never
+        &END RESTART
+      &END PRINT
+    &END SCF
+    &PRINT
+      &MO_MOLDEN #Exporting .molden file containing wavefunction information
+        NDIGITS 9 #Output orbital coefficients if absolute value is larger than 1E-9
+      &END MO_MOLDEN
+    &END PRINT
+    &EXCITED_STATES
+      STATE 2500
+    &END EXCITED_STATES
+  &END DFT
+  &PROPERTIES
+    &TDDFPT #TDDFT calculation with Tamm-Dancoff approximation
+      NSTATES   3500 #Number of excited states to solve
+      RKS_TRIPLETS F #If calculating triplet rather than singlet excited states
+      CONVERGENCE [eV] 1E-4 #Convergence criterion of all excitation energies
+      MIN_AMPLITUDE 0.01 #The smallest excitation amplitude to print
+#     RESTART T #If restarting TDDFT calculation. If true, WFN_RESTART_FILE_NAME should be set to previous .tdwfn file
+#     WFN_RESTART_FILE_NAME inp-RESTART.tdwfn
+      &PRINT
+        #&DETAILED_ENERGY #Print excitation energies at every Davidson iteration
+        #&END DETAILED_ENERGY
+      &END PRINT
+    &END TDDFPT
+  &END PROPERTIES
+&END FORCE_EVAL
